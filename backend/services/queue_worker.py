@@ -31,6 +31,7 @@ def process_one(app):
             job.status = "failed"
             job.last_error = "Campaign/recipient unavailable or recipient suppressed"
             db.session.commit()
+            check_daily_completion(app)
             return True
         if campaign.status == "paused":
             return False
@@ -41,7 +42,8 @@ def process_one(app):
             db.session.add(stat)
             db.session.flush()
         if stat.successful_count >= app.config["MAX_SENDS_PER_DAY"]:
-            db.session.rollback()
+            db.session.commit()
+            check_daily_completion(app)
             return False
         job.status = "sending"
         db.session.commit()
